@@ -338,8 +338,23 @@ if (bus.is_connected()) {
     
     function updateCurrentSuggestions(engine){
         var suggestion = suggestionBuilder.suggest(engine.buffertext);
-        engine.currentSuggestions = suggestion['words'].slice(0, engine.setting_lutable_size);
-        engine.currentSelection = suggestion['prevSelection'];
+        var allWords = suggestion['words'] || [];
+        var selIdx = suggestion['prevSelection'] || 0;
+
+        if (selIdx > 0 && selIdx < allWords.length && selIdx >= engine.setting_lutable_size) {
+            var preferred = allWords.splice(selIdx, 1)[0];
+            allWords.unshift(preferred);
+            selIdx = 0;
+        }
+
+        engine.currentSuggestions = allWords.slice(0, engine.setting_lutable_size);
+        if (engine.currentSuggestions.length === 0) {
+            engine.currentSelection = 0;
+        } else if (selIdx >= engine.currentSuggestions.length || selIdx < 0) {
+            engine.currentSelection = 0;
+        } else {
+            engine.currentSelection = selIdx;
+        }
         
         fillLookupTable (engine);
     }
@@ -356,8 +371,7 @@ if (bus.is_connected()) {
 
                 engine.currentSuggestions.forEach(function(word){
                     let wtext = IBus.Text.new_from_string(word);
-                    //default, ibus sets "1,2,3,4...." as label, i didn't find how to hide it,but a empty string can partially hide it
-                    let wlabel = IBus.Text.new_from_string('');;
+                    let wlabel = IBus.Text.new_from_string('');
                     engine.lookuptable.append_candidate(wtext);
                     engine.lookuptable.append_label(wlabel);
                 });   
@@ -371,46 +385,64 @@ if (bus.is_connected()) {
     function preeditCandidate(engine){
         if (engine.setting_switch_preview){
             if (engine.setting_switch_dict){
-                engine.lookuptable.set_cursor_pos(engine.currentSelection);
-                engine.update_lookup_table_fast(engine.lookuptable,true);
+                var numCandidates = engine.lookuptable.get_number_of_candidates();
+                if (numCandidates > 0 && engine.currentSelection >= 0 && engine.currentSelection < numCandidates) {
+                    engine.lookuptable.set_cursor_pos(engine.currentSelection);
+                    engine.update_lookup_table_fast(engine.lookuptable, true);
+                }
             }
         }
         
-        var preeditText = IBus.Text.new_from_string(engine.currentSuggestions[engine.currentSelection]);
-        engine.update_preedit_text(preeditText, engine.currentSuggestions[engine.currentSelection].length, true);
+        if (engine.currentSuggestions.length > 0) {
+            var safeIdx = (engine.currentSelection >= 0 && engine.currentSelection < engine.currentSuggestions.length) ? engine.currentSelection : 0;
+            var candidateStr = engine.currentSuggestions[safeIdx] || "";
+            var preeditText = IBus.Text.new_from_string(candidateStr);
+            engine.update_preedit_text(preeditText, candidateStr.length, true);
+        }
     }
     
     function commitCandidate(engine){
-        if (engine.buffertext.length > 0){
-            var commitText = IBus.Text.new_from_string(engine.currentSuggestions[engine.currentSelection]);
-            engine.commit_text(commitText);
+        if (engine.buffertext.length > 0 && engine.currentSuggestions.length > 0){
+            var safeIdx = (engine.currentSelection >= 0 && engine.currentSelection < engine.currentSuggestions.length) ? engine.currentSelection : 0;
+            var chosenWord = engine.currentSuggestions[safeIdx];
+            if (chosenWord) {
+                var commitText = IBus.Text.new_from_string(chosenWord);
+                engine.commit_text(commitText);
+                suggestionBuilder.stringCommitted(engine.buffertext, chosenWord);
+            }
         }
-        
-        suggestionBuilder.stringCommitted(engine.buffertext, engine.currentSuggestions[engine.currentSelection]);
         
         resetAll(engine);
     }
     
     function incSelection(engine){
+        if (engine.currentSuggestions.length === 0) return;
         var lastIndex = engine.currentSuggestions.length - 1;
         
         if ((engine.currentSelection + 1) > lastIndex){
-            engine.currentSelection = -1;
-        } 
-        ++engine.currentSelection;
+            engine.currentSelection = 0;
+        } else {
+            ++engine.currentSelection;
+        }
         preeditCandidate(engine);
         
-        suggestionBuilder.updateCandidateSelection(engine.buffertext, engine.currentSuggestions[engine.currentSelection]);
+        if (engine.currentSuggestions[engine.currentSelection]) {
+            suggestionBuilder.updateCandidateSelection(engine.buffertext, engine.currentSuggestions[engine.currentSelection]);
+        }
     }
     
     function decSelection(engine){
+        if (engine.currentSuggestions.length === 0) return;
         if ((engine.currentSelection - 1) < 0){
-            engine.currentSelection = engine.currentSuggestions.length;
+            engine.currentSelection = engine.currentSuggestions.length - 1;
+        } else {
+            --engine.currentSelection;
         }
-        --engine.currentSelection;
         preeditCandidate(engine);
         
-        suggestionBuilder.updateCandidateSelection(engine.buffertext, engine.currentSuggestions[engine.currentSelection]);
+        if (engine.currentSuggestions[engine.currentSelection]) {
+            suggestionBuilder.updateCandidateSelection(engine.buffertext, engine.currentSuggestions[engine.currentSelection]);
+        }
     }
     
     function runPreferences(){

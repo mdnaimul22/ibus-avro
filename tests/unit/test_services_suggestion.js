@@ -74,6 +74,19 @@ describe("Services Layer - Suggestion Engine & Adaptive Scoring", function() {
         assert(sorted.indexOf("কি") < sorted.indexOf("ক"), "'কি' should rank above 'ক'");
     });
 
+    it("Previously selected candidate is promoted to index 0 (prevSelection = 0)", function() {
+        var sb = new Services.SuggestionEngine();
+        sb._candidateSelections = {};
+        sb._flushSave = function() {};
+
+        // Simulate committed choice for 'brO' -> 'ব্রো'
+        sb.stringCommitted("brO", "ব্রো");
+
+        var res = sb.suggest("brO");
+        assertEqual(res.prevSelection, 0, "Selected candidate must be promoted to index 0");
+        assertEqual(res.words[0], "ব্রো", "Top candidate must be the committed candidate 'ব্রো'");
+    });
+
     it("Pruning limits total stored keys to PRUNE_KEEP_LIMIT", function() {
         var sb = new Services.SuggestionEngine();
         sb._candidateSelections = {};

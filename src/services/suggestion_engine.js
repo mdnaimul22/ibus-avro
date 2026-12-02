@@ -133,10 +133,11 @@ SuggestionBuilder.prototype = {
     _sortByPhoneticRelevance: function (phonetic, dictSuggestion, searchKey){
         var freqMap = {};
         // Build a frequency map for words the user has previously chosen for this key
-        if (searchKey && this._candidateSelections[searchKey]) {
-            var entry = this._candidateSelections[searchKey];
+        var entry = (searchKey && this._candidateSelections[searchKey]) ||
+                    (searchKey && this._candidateSelections[searchKey.toLowerCase()]);
+        if (entry) {
             for (var bw in entry) {
-                freqMap[bw] = entry[bw].freq;
+                freqMap[bw] = (entry[bw] && entry[bw].freq) || 0;
             }
         }
 
@@ -286,7 +287,7 @@ SuggestionBuilder.prototype = {
                 //Add Suffix
                 var dictSuggestionWithSuffix = this._addSuffix(splitWord);
 
-                var sortedWords = this._sortByPhoneticRelevance(phonetic, dictSuggestionWithSuffix, splitWord['middle'].toLowerCase());
+                var sortedWords = this._sortByPhoneticRelevance(phonetic, dictSuggestionWithSuffix, splitWord['middle']);
                 for (var i = 0; i < sortedWords.length; i++){
                     this._addToArray(words, sortedWords[i]);
                 }
@@ -298,7 +299,13 @@ SuggestionBuilder.prototype = {
         
                 //Is there any previous custom selection of the user?
                 var hasDictMatch = (dictSuggestion && dictSuggestion.length > 0);
-                suggestion['prevSelection'] = this._getPreviousSelection(splitWord, words, hasDictMatch);
+                var prevIndex = this._getPreviousSelection(splitWord, words, hasDictMatch);
+                if (prevIndex > 0 && prevIndex < words.length) {
+                    var selectedWord = words.splice(prevIndex, 1)[0];
+                    words.unshift(selectedWord);
+                    prevIndex = 0;
+                }
+                suggestion['prevSelection'] = prevIndex;
         
                 //Add padding to all, except exact autocorrect
                 for (var i = 0; i < words.length; i++){
