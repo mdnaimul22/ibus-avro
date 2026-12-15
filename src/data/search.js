@@ -125,34 +125,31 @@ DBSearch.prototype = {
          
          var pattern = this._regex.parse(enText);
          pattern = '^' + pattern + '$';
+         var re = new RegExp(pattern, 'gm');
          
         var retWords = [];
         
         for (var i = 0; i < tableList.length; i++) {
              var table = 'w_' + tableList[i];
-             retWords = retWords.concat(this._searchInArray(pattern, db.tables[table]));
+             var buffer = this._tableBuffers[table];
+             if (buffer === undefined) {
+                 buffer = db.tables[table].join('\n');
+                 this._tableBuffers[table] = buffer;
+             }
+             var matches = buffer.match(re);
+             if (matches) {
+                 for (var j = 0; j < matches.length; j++) {
+                     retWords.push(matches[j]);
+                 }
+             }
          }
         
         return retWords;
   	},
-  	
-  	
-  	_searchInArray: function(pattern, wArray){
-        var retWords = [];
-        var word = '';
-        var re = new RegExp(pattern);
-
-        for (var i = 0; i < wArray.length; i++){
-            word = wArray[i];
-            if (re.test(word)) {
-                retWords.push(word);
-            }
-        }
-        return retWords;
-    },
 
     _init: function() {
         this._regex = new AvroRegex();
+        this._tableBuffers = {};
     }
 };
 

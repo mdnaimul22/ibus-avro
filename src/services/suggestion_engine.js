@@ -82,6 +82,7 @@ SuggestionBuilder.prototype = {
     
     
     _getClassicPhonetic: function(banglish){
+        if (!banglish) return '';
         return utfconv.utf8Decode(Avroparser.parse(banglish));
     },
     
@@ -199,7 +200,6 @@ SuggestionBuilder.prototype = {
     
     
     _addSuffix: function(splitWord){
-        var tempList = [];
         var fullWord = '';
         var word = splitWord['middle'].toLowerCase();
         var len = word.length;
@@ -219,6 +219,7 @@ SuggestionBuilder.prototype = {
                 if (suffix){
                     var key = word.substr(0, word.length - testSuffix.length); 
                     if (this._phoneticCache[key]){
+                        var tempList = [];
                         for (var k = 0; k < this._phoneticCache[key].length; k++){
                             var cacheItem = this._phoneticCache[key][k];
                             var cacheRightChar = cacheItem.substr(-1);
@@ -251,7 +252,17 @@ SuggestionBuilder.prototype = {
             }
         }
         
-        return rList;
+        var seen = {};
+        var uniqueList = [];
+        for (var i = 0; i < rList.length; i++) {
+            var item = rList[i];
+            if (!seen[item]) {
+                seen[item] = true;
+                uniqueList.push(item);
+            }
+        }
+
+        return uniqueList;
     },
     
     
@@ -280,9 +291,7 @@ SuggestionBuilder.prototype = {
                 /* 2rd Item: Dictionary Avro Phonetic */
                 //Update Phonetic Cache
                 if(!this._phoneticCache[splitWord['middle'].toLowerCase()]){
-                    if (dictSuggestion.length > 0){
-                        this._phoneticCache[splitWord['middle'].toLowerCase()] = dictSuggestion.slice(0);
-                    }
+                    this._phoneticCache[splitWord['middle'].toLowerCase()] = dictSuggestion.slice(0);
                 }
                 //Add Suffix
                 var dictSuggestionWithSuffix = this._addSuffix(splitWord);

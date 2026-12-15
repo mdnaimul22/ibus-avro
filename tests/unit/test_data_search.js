@@ -12,6 +12,7 @@ const Assert = imports.helpers.assert;
 const describe = Assert.describe;
 const it = Assert.it;
 const assert = Assert.assert;
+const assertEqual = Assert.assertEqual;
 
 const Data = imports.data.index;
 
@@ -32,6 +33,20 @@ describe("Data Layer - Dictionary & Search", function() {
 
         var banglaResults = dbSearch.search("bangla");
         assert(banglaResults.indexOf("বাংলা") !== -1, "Results for 'bangla' should include 'বাংলা'");
+    });
+
+    it("DBSearch returns stable results and empty array for unmatched input", function() {
+        var dbSearch = new Data.DBSearch();
+        var first = dbSearch.search("bangla");
+        first.push("MUTATED");
+
+        var second = dbSearch.search("bangla");
+        assert(second.indexOf("MUTATED") === -1, "Results must not share mutable arrays");
+        assert(second.indexOf("বাংলা") !== -1, "Repeated search should return same suggestions");
+
+        var empty = dbSearch.search("xyzq");
+        assert(empty instanceof Array, "Unmatched search returns an Array");
+        assertEqual(empty.length, 0, "Unmatched search returns no candidates");
     });
 
     it("Suffix dictionary DB is loaded and contains suffix entries", function() {

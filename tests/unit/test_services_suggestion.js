@@ -150,6 +150,48 @@ describe("Services Layer - Suggestion Engine & Adaptive Scoring", function() {
         assertEqual(res.words[res.prevSelection], "জানি", "Selected word must be 'জানি'");
     });
 
+    it("Empty dictionary results are cached for repeated suggestions", function() {
+        var sb = new Services.SuggestionEngine();
+        sb._candidateSelections = {};
+        sb._flushSave = function() {};
+
+        var searchCalls = 0;
+        var originalSearch = sb._dbSearch.search;
+        sb._dbSearch.search = function(key) {
+            searchCalls++;
+            return originalSearch.call(this, key);
+        };
+
+        var first = sb.suggest("xyzq");
+        var second = sb.suggest("xyzq");
+
+        assertEqual(searchCalls, 1, "Repeated unmatched input must only search once");
+        assertEqual(first.words.length, second.words.length, "Repeated results must be stable");
+    });
+
+    it("Suffix expansion returns unique candidates", function() {
+        var sb = new Services.SuggestionEngine();
+        sb._candidateSelections = {};
+        sb._flushSave = function() {};
+
+        var word = "shohore";
+        for (var c = 1; c <= word.length; c++) {
+            sb.suggest(word.substring(0, c));
+        }
+        var split = sb._separatePadding(word);
+        split.middle = split.middle.toLowerCase();
+        split.begin = sb._getClassicPhonetic(split.begin);
+        split.end = sb._getClassicPhonetic(split.end);
+
+        var suffixWords = sb._addSuffix(split);
+        var unique = {};
+        for (var i = 0; i < suffixWords.length; i++) {
+            unique[suffixWords[i]] = true;
+        }
+        assertEqual(suffixWords.length, Object.keys(unique).length, "Suffix candidates must not contain duplicates");
+        assert(suffixWords.indexOf("শহরে") !== -1, "Suffix expansion must include 'শহরে'");
+    });
+
 });
 
 if (!Assert.summarize()) {
