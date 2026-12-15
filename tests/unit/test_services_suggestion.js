@@ -47,6 +47,7 @@ describe("Services Layer - Suggestion Engine & Adaptive Scoring", function() {
     it("Navigation preview does NOT increment frequency", function() {
         var sb = new Services.SuggestionEngine();
         sb._candidateSelections = {};
+        sb._hasZeroFreqEntries = false;
         sb._flushSave = function() {};
 
         sb._recordSelection("tumi", "তুমি", false);
@@ -54,6 +55,55 @@ describe("Services Layer - Suggestion Engine & Adaptive Scoring", function() {
 
         var freq = sb._candidateSelections["tumi"]["তুমি"].freq;
         assertEqual(freq, 0, "Preview navigation should keep freq at 0");
+        assertEqual(sb._hasZeroFreqEntries, true, "Preview entry should mark store for cleanup");
+    });
+
+    it("Zero-frequency preview entries are removed by pruning", function() {
+        var sb = new Services.SuggestionEngine();
+        sb._candidateSelections = {
+            "ami": {
+                "আমি": { freq: 2, lastSelected: 20 },
+                "অমি": { freq: 0, lastSelected: 10 }
+            },
+            "khali": {
+                "খালি": { freq: 0, lastSelected: 5 }
+            }
+        };
+        sb._hasZeroFreqEntries = false;
+        sb._flushSave = function() {};
+
+        sb._pruneCandidateSelections();
+
+        assertEqual(Object.keys(sb._candidateSelections).length, 1, "Empty key must be removed");
+        assert(sb._candidateSelections["ami"]["আমি"] !== undefined, "Committed candidate must be kept");
+        assert(sb._candidateSelections["ami"]["অমি"] === undefined, "Phantom candidate must be removed");
+        assertEqual(sb._hasZeroFreqEntries, false, "Cleanup flag must reset after pruning");
+    });
+
+    it("Prune is skipped when candidate store is clean and within limits", function() {
+        var sb = new Services.SuggestionEngine();
+        sb._candidateSelections = {
+            "ami": {
+                "আমি": { freq: 1, lastSelected: 10 }
+            }
+        };
+        sb._hasZeroFreqEntries = false;
+        sb._flushSave = function() {};
+
+        var pruneCalls = 0;
+        var originalPrune = sb._pruneCandidateSelections;
+        sb._pruneCandidateSelections = function() {
+            pruneCalls++;
+            originalPrune.call(this);
+        };
+
+        sb._pruneIfNeeded();
+        assertEqual(pruneCalls, 0, "Clean store within limit must skip prune");
+
+        sb._hasZeroFreqEntries = true;
+        sb._pruneIfNeeded();
+        assertEqual(pruneCalls, 1, "Flagged store must run prune");
+        assertEqual(sb._hasZeroFreqEntries, false, "Prune must clear cleanup flag");
     });
 
     it("High frequency candidate is prioritized and sorted to top", function() {

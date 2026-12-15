@@ -51,6 +51,7 @@ SuggestionBuilder.prototype = {
         this._dbSearch = new DBSearch();
         this._candidateSelections = {};
         this._phoneticCache = {};
+        this._hasZeroFreqEntries = false;
         this._loadCandidateSelectionsFromFile();
         this._tempCache = {};
         this._pref = this._defaultPref();
@@ -421,57 +422,78 @@ SuggestionBuilder.prototype = {
                 var data_stream = gio.DataInputStream.new(file_stream);
                 var json = data_stream.read_until("", null);
                 this._candidateSelections = JSON.parse(json[0]) || {};
+                this._hasZeroFreqEntries = true;
             } else {
                 this._candidateSelections = {};
+                this._hasZeroFreqEntries = false;
             }
         } catch (e) {
            this._candidateSelections = {};
+           this._hasZeroFreqEntries = false;
            Logger.error(e, 'SuggestionEngine: _loadCandidateSelectionsFromFile');
         }
     },
     
     
     _pruneCandidateSelections: function() {
-        // First pass: clean up zero/negative frequency phantom entries
-        var keys = Object.keys(this._candidateSelections);
+        var store = this._candidateSelections;
+        var keys = Object.keys(store);
+        var remainingKeys = keys.length;
+
         for (var i = 0; i < keys.length; i++) {
             var k = keys[i];
-            var entry = this._candidateSelections[k];
-            if (!entry) {
-                delete this._candidateSelections[k];
+            var entry = store[k];
+            if (!entry || typeof entry !== 'object') {
+                delete store[k];
+                remainingKeys--;
                 continue;
             }
+            var validCount = 0;
+            var hasInvalid = false;
             for (var cand in entry) {
-                if (!entry[cand] || (entry[cand].freq || 0) <= 0) {
-                    delete entry[cand];
+                var meta = entry[cand];
+                if (!meta || (meta.freq || 0) <= 0) {
+                    hasInvalid = true;
+                } else {
+                    validCount++;
                 }
             }
-            if (Object.keys(entry).length === 0) {
-                delete this._candidateSelections[k];
+            if (validCount === 0) {
+                delete store[k];
+                remainingKeys--;
+                continue;
+            }
+            if (hasInvalid) {
+                var cleaned = {};
+                for (var cand in entry) {
+                    var meta = entry[cand];
+                    if (meta && (meta.freq || 0) > 0) {
+                        cleaned[cand] = meta;
+                    }
+                }
+                store[k] = cleaned;
             }
         }
+        this._hasZeroFreqEntries = false;
 
-        keys = Object.keys(this._candidateSelections);
-        if (keys.length <= Settings.PRUNE_KEY_LIMIT) return;
+        if (remainingKeys <= Settings.PRUNE_KEY_LIMIT) return;
 
+        keys = Object.keys(store);
         var keyStats = [];
         for (var i = 0; i < keys.length; i++) {
             var key = keys[i];
-            var entry = this._candidateSelections[key];
+            var entry = store[key];
             var maxFreq = 0;
             var maxTime = 0;
-            if (entry) {
-                for (var candidate in entry) {
-                    var f = entry[candidate].freq || 0;
-                    var t = entry[candidate].lastSelected || 0;
-                    if (f > maxFreq) maxFreq = f;
-                    if (t > maxTime) maxTime = t;
-                }
+            for (var candidate in entry) {
+                var f = entry[candidate].freq || 0;
+                var t = entry[candidate].lastSelected || 0;
+                if (f > maxFreq) maxFreq = f;
+                if (t > maxTime) maxTime = t;
             }
             keyStats.push({ key: key, freq: maxFreq, time: maxTime });
         }
 
-        // Sort keys to KEEP first: higher frequency first, then more recent
         keyStats.sort(function(a, b) {
             if (b.freq !== a.freq) {
                 return b.freq - a.freq;
@@ -479,9 +501,15 @@ SuggestionBuilder.prototype = {
             return b.time - a.time;
         });
 
-        // Delete keys beyond PRUNE_KEEP_LIMIT (least frequent / oldest)
         for (var i = Settings.PRUNE_KEEP_LIMIT; i < keyStats.length; i++) {
-            delete this._candidateSelections[keyStats[i].key];
+            delete store[keyStats[i].key];
+        }
+    },
+
+
+    _pruneIfNeeded: function() {
+        if (this._hasZeroFreqEntries || Object.keys(this._candidateSelections).length > Settings.PRUNE_KEY_LIMIT) {
+            this._pruneCandidateSelections();
         }
     },
 
@@ -505,7 +533,7 @@ SuggestionBuilder.prototype = {
         if (!this._dirty) return;
         this._dirty = false;
         try {
-            this._pruneCandidateSelections();
+            this._pruneIfNeeded();
             var json = JSON.stringify(this._candidateSelections, null, Settings.JSON_INDENT);
             var bytes = GLib.Bytes.new(json);
             var file = gio.File.new_for_path(GLib.get_home_dir() + Settings.CANDIDATE_FILE_NAME);
@@ -537,7 +565,7 @@ SuggestionBuilder.prototype = {
         if (!this._dirty) return;
         this._dirty = false;
         try {
-            this._pruneCandidateSelections();
+            this._pruneIfNeeded();
             var json = JSON.stringify(this._candidateSelections, null, Settings.JSON_INDENT);
             var file = gio.File.new_for_path(GLib.get_home_dir() + Settings.CANDIDATE_FILE_NAME);
             file.replace_contents(json, null, false, gio.FileCreateFlags.NONE, null);
@@ -563,6 +591,8 @@ SuggestionBuilder.prototype = {
 
         if (incrementFreq) {
             entry[candidate].freq += 1;
+        } else if ((entry[candidate].freq || 0) <= 0) {
+            this._hasZeroFreqEntries = true;
         }
         entry[candidate].lastSelected = Date.now();
     },
