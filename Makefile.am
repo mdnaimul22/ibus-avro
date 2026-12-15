@@ -1,5 +1,5 @@
 AUTOMAKE_OPTIONS = foreign
-FILES = com.omicronlab.avro.gschema.xml configure.ac ibus-avro.xml.in ibus-setup-ibus-avro.desktop.in main-gjs.js Makefile.am pref.js README.md setup.sh
+FILES = com.omicronlab.avro.gschema.xml configure.ac ibus-avro.xml.in ibus-setup-ibus-avro.desktop.in main-gjs.js Makefile.am pref.js README.md setup.sh toggle.sh
 
 all: build
 	@:
@@ -24,6 +24,7 @@ install: all
 	mkdir -p $(DESTDIR)${pkgdatadir}/../applications/
 	${INSTALL} -m 755 main-gjs.js $(DESTDIR)${pkgdatadir}/main-gjs.js
 	${INSTALL} -m 755 pref.js $(DESTDIR)${pkgdatadir}/pref.js
+	${INSTALL} -m 755 toggle.sh $(DESTDIR)${pkgdatadir}/toggle.sh
 	mkdir -p $(DESTDIR)${pkgdatadir}/src
 	cp -r src/* $(DESTDIR)${pkgdatadir}/src/
 	${INSTALL} -m 644 src/ui/assets/avro-bangla.png $(DESTDIR)${pkgdatadir}/avro-bangla.png
@@ -37,11 +38,12 @@ installdeb: all
 	mkdir -p $(DESTDIR)$(pkgdatadir)/
 	mkdir -p $(DESTDIR)$(libexecdir)/
 	mkdir -p $(DESTDIR)${pkgdatadir}/../glib-2.0/schemas/
-	mkdir -p $(DESTDIR)${pkgdatadir}/../ibus/component/	
+	mkdir -p $(DESTDIR)${pkgdatadir}/../ibus/component/
 	mkdir -p $(DESTDIR)${pkgdatadir}/../metainfo/
 	mkdir -p $(DESTDIR)${pkgdatadir}/../applications/
 	${INSTALL} -m 755 main-gjs.js $(DESTDIR)${pkgdatadir}/main-gjs.js
 	${INSTALL} -m 755 pref.js $(DESTDIR)${pkgdatadir}/pref.js
+	${INSTALL} -m 755 toggle.sh $(DESTDIR)${pkgdatadir}/toggle.sh
 	mkdir -p $(DESTDIR)${pkgdatadir}/src
 	cp -r src/* $(DESTDIR)${pkgdatadir}/src/
 	${INSTALL} -m 644 src/ui/assets/avro-bangla.png $(DESTDIR)${pkgdatadir}/avro-bangla.png

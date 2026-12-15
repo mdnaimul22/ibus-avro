@@ -79,6 +79,16 @@ gsettings set org.freedesktop.ibus.general engines-order "['ibus-avro', 'xkb:us:
 # Add F12 as a toggle shortcut alongside Super+Space
 gsettings set org.freedesktop.ibus.general.hotkey triggers "['<Super>space', 'F12']"
 
+# Make F12 toggle globally on XFCE (including Whisker Menu where IBus gets no key events)
+TOGGLE_SCRIPT="/usr/share/ibus-avro/toggle.sh"
+case "${XDG_CURRENT_DESKTOP:-}" in
+    *XFCE*)
+        if command -v xfconf-query >/dev/null 2>&1; then
+            xfconf-query -c xfce4-keyboard-shortcuts -p '/commands/custom/F12' -n -t string -s "$TOGGLE_SCRIPT"
+        fi
+        ;;
+esac
+
 # Restart IBus daemon to apply settings
 echo -e "${YELLOW}[*] Restarting IBus daemon...${NC}"
 ibus restart || ibus-daemon -drx
