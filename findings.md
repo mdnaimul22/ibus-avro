@@ -54,6 +54,7 @@ focus=0x4200004 (previous window, e.g. OpenCode/Brave)
    - XFCE custom shortcut `/commands/custom/F12 = /usr/share/ibus-avro/toggle.sh` (lines ~82-88)
    - Both paths can fire/race; observed engine staying unchanged on some F12 presses (double-toggle/race) and toggling on others.
    - On XFCE, prefer a single registration path per shortcut; test single-trigger behavior before choosing.
+   - **Status: fixed in `setup.sh`.** On XFCE only the custom F12 shortcut is registered; IBus trigger contains only `<Super>space`. Non-XFCE desktops keep `['<Super>space', 'F12']` in IBus triggers.
 
 2. **xfsettingsd holds stale shortcut grabs after config removal/change**
    - Removing `/commands/custom/F12` via `xfconf-query -r` did not release the plain-F12 passive grab.
@@ -87,7 +88,7 @@ Secondary cleanup:
 - `master`: untouched at `a28a49b`.
 - Live config restored to original:
   - `/commands/custom/F12 = /usr/share/ibus-avro/toggle.sh`
-  - IBus `triggers = ['<Super>space', 'F12']`
+  - IBus `triggers = ['<Super>space']` on XFCE (F12 duplicate removed)
   - `/commands/custom/F8` removed
   - Whisker `stay-on-focus-out` removed (default false)
   - IBus daemon restarted; engine set to `ibus-avro`
