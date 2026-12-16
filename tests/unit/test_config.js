@@ -27,9 +27,10 @@ describe("Config Layer - Settings & Paths", function() {
         assertEqual(S.CANDIDATE_FILE_NAME, "/.candidate-selections.json", "CANDIDATE_FILE_NAME matches standard");
         assertEqual(S.JSON_INDENT, 2, "JSON_INDENT should be 2 spaces");
         assertEqual(S.SCHEMA_ID, "com.omicronlab.avro", "SCHEMA_ID matches GSettings schema");
-        assertEqual(S.KEY_VOICE_ENABLED, "voice-enabled", "KEY_VOICE_ENABLED matches schema");
-        assertEqual(S.KEY_VOICE_SERVER_URL, "voice-server-url", "KEY_VOICE_SERVER_URL matches schema");
-        assertEqual(S.KEY_VOICE_API_KEY, "voice-api-key", "KEY_VOICE_API_KEY matches schema");
+        assertEqual(S.VOICE_ENABLED, false, "VOICE_ENABLED default is false");
+        assert(S.SERVER_URL.length > 0, "SERVER_URL is non-empty");
+        assertEqual(S.API_KEY, "", "API_KEY default is empty");
+        assert(S.MODEL_ID.length > 0, "MODEL_ID is non-empty");
     });
 
     it("Paths provides valid pkgdatadir and libexecdir", function() {

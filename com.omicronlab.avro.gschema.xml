@@ -37,9 +37,14 @@
       <description>Voice STT Whisper server URL</description>
     </key>
     <key type="s" name="voice-api-key">
-      <default>'8801758838322'</default>
+      <default>''</default>
       <summary>voice-api-key</summary>
       <description>Voice STT server Bearer API key</description>
+    </key>
+    <key type="s" name="voice-model">
+      <default>'bitwisemind/sam_15000_clean_text_full_model-ct2'</default>
+      <summary>voice-model</summary>
+      <description>OpenAI-compatible STT model name</description>
     </key>
   </schema>
 </schemalist>

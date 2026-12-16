@@ -34,7 +34,7 @@ const Config = imports.config.index;
 const paths = Config.Paths;
 
 var prefwindow, switch_preview, switch_newline, switch_dict, lutable_size, cboxorient, scale1;
-var switch_voice, entry_voice_url, entry_voice_key;
+var switch_voice, entry_voice_url, entry_voice_key, entry_voice_model;
 
 function runpref() {
 
@@ -57,6 +57,7 @@ function runpref() {
     switch_voice = builder.get_object("switch_voice");
     entry_voice_url = builder.get_object("entry_voice_url");
     entry_voice_key = builder.get_object("entry_voice_key");
+    entry_voice_model = builder.get_object("entry_voice_model");
     
     switch_preview.connect("notify::active", validate);
     switch_newline.connect("notify::active", validate);
@@ -69,9 +70,10 @@ function runpref() {
     setting.bind("switch-newline", switch_newline, "active", Gio.SettingsBindFlags.DEFAULT);
     setting.bind("lutable-size", lutable_size, "value", Gio.SettingsBindFlags.DEFAULT);
     setting.bind("cboxorient", cboxorient, "active", Gio.SettingsBindFlags.DEFAULT);
-    setting.bind(Config.Settings.KEY_VOICE_ENABLED, switch_voice, "active", Gio.SettingsBindFlags.DEFAULT);
-    setting.bind(Config.Settings.KEY_VOICE_SERVER_URL, entry_voice_url, "text", Gio.SettingsBindFlags.DEFAULT);
-    setting.bind(Config.Settings.KEY_VOICE_API_KEY, entry_voice_key, "text", Gio.SettingsBindFlags.DEFAULT);
+    setting.bind("voice-enabled", switch_voice, "active", Gio.SettingsBindFlags.DEFAULT);
+    setting.bind("voice-server-url", entry_voice_url, "text", Gio.SettingsBindFlags.DEFAULT);
+    setting.bind("voice-api-key", entry_voice_key, "text", Gio.SettingsBindFlags.DEFAULT);
+    setting.bind("voice-model", entry_voice_model, "text", Gio.SettingsBindFlags.DEFAULT);
 
     validate();
     validateVoice();
@@ -86,6 +88,7 @@ function validateVoice() {
     let active = switch_voice.get_active();
     entry_voice_url.sensitive = active;
     entry_voice_key.sensitive = active;
+    entry_voice_model.sensitive = active;
 }
 
 function validate(){

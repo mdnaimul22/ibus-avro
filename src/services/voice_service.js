@@ -31,7 +31,7 @@ VoiceService.prototype = {
         }
     },
 
-    stopAndTranscribe: function(serverUrl, apiKey, onResult, onError) {
+    stopAndTranscribe: function(serverUrl, apiKey, model, onResult, onError) {
         if (!this.recording || !this.recordProcess) {
             if (onError) onError("Not recording");
             return;
@@ -51,23 +51,32 @@ VoiceService.prototype = {
             try {
                 source.wait_check_finish(res);
             } catch (e) {}
-            that._sendTranscription(serverUrl, apiKey, onResult, onError);
+            that._sendTranscription(serverUrl, apiKey, model, onResult, onError);
         });
     },
 
-    _sendTranscription: function(serverUrl, apiKey, onResult, onError) {
-        var base = (serverUrl && serverUrl.length > 0) ? serverUrl : Config.Settings.DEFAULT_VOICE_SERVER_URL;
-        var endpoint = base.replace(/\/+$/, "") + "/v1/audio/transcriptions";
-        var token = (apiKey && apiKey.length > 0) ? apiKey : Config.Settings.DEFAULT_VOICE_API_KEY;
+    _sendTranscription: function(serverUrl, apiKey, model, onResult, onError) {
+        var base = (serverUrl && serverUrl.trim().length > 0) ? serverUrl.trim() : Config.Settings.SERVER_URL;
+        base = base.replace(/\/+$/, "");
+        var endpoint = /\/v1\/audio\/transcriptions$/.test(base)
+            ? base
+            : (/\/v1$/.test(base) ? base + "/audio/transcriptions" : base + "/v1/audio/transcriptions");
+        var token = (apiKey && apiKey.trim().length > 0) ? apiKey.trim() : Config.Settings.API_KEY;
+        var modelName = (model && model.trim().length > 0) ? model.trim() : Config.Settings.MODEL_ID;
         var that = this;
 
         var argv = [
             "curl", "-k", "-s", "--max-time", "15", "-X", "POST",
-            endpoint,
-            "-H", "Authorization: Bearer " + token,
-            "-F", "file=@" + this.wavPath,
-            "-F", "language=bn"
+            endpoint
         ];
+        if (token.length > 0) {
+            argv.push("-H", "Authorization: Bearer " + token);
+        }
+        argv.push("-F", "file=@" + this.wavPath);
+        if (modelName.length > 0) {
+            argv.push("-F", "model=" + modelName);
+        }
+        argv.push("-F", "language=bn");
 
         try {
             var curlProc = new Gio.Subprocess({

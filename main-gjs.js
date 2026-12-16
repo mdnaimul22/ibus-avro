@@ -111,6 +111,7 @@ if (bus.is_connected()) {
                             voiceService.stopAndTranscribe(
                                 engine.setting_voice_server_url,
                                 engine.setting_voice_api_key,
+                                engine.setting_voice_model,
                                 function(transcribedText) {
                                     engine.commit_text(IBus.Text.new_from_string(transcribedText));
                                 },
@@ -318,9 +319,10 @@ if (bus.is_connected()) {
         dictPref.dictEnable = engine.setting_switch_dict;
         suggestionBuilder.setPref(dictPref);
 
-        engine.setting_voice_enabled = engine.setting.get_boolean(Config.Settings.KEY_VOICE_ENABLED);
-        engine.setting_voice_server_url = engine.setting.get_string(Config.Settings.KEY_VOICE_SERVER_URL);
-        engine.setting_voice_api_key = engine.setting.get_string(Config.Settings.KEY_VOICE_API_KEY);
+        engine.setting_voice_enabled = engine.setting.get_boolean("voice-enabled");
+        engine.setting_voice_server_url = engine.setting.get_string("voice-server-url");
+        engine.setting_voice_api_key = engine.setting.get_string("voice-api-key");
+        engine.setting_voice_model = engine.setting.get_string("voice-model");
     }
     
     
