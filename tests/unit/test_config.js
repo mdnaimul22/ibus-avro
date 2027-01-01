@@ -28,9 +28,12 @@ describe("Config Layer - Settings & Paths", function() {
         assertEqual(S.JSON_INDENT, 2, "JSON_INDENT should be 2 spaces");
         assertEqual(S.SCHEMA_ID, "com.omicronlab.avro", "SCHEMA_ID matches GSettings schema");
         assertEqual(S.VOICE_ENABLED, false, "VOICE_ENABLED default is false");
-        assert(S.SERVER_URL.length > 0, "SERVER_URL is non-empty");
-        assertEqual(S.API_KEY, "", "API_KEY default is empty");
-        assert(S.MODEL_ID.length > 0, "MODEL_ID is non-empty");
+        assertEqual(S.VOICE_LANGUAGE, "bn", "VOICE_LANGUAGE default is bn");
+        assertEqual(S.VOICE_SUPPORTED_LANGUAGES.join(","), "bn,en", "VOICE_SUPPORTED_LANGUAGES supports bn and en");
+        assertEqual(S.VOICE_BINARY_NAME, "ibus-avro-voice", "VOICE_BINARY_NAME matches helper executable");
+        assertEqual(S.VOICE_VAD_FILE, "silero_vad.onnx", "VOICE_VAD_FILE matches Silero VAD model");
+        assertEqual(S.VOICE_MODEL_FILES.bn, "bn.tzf", "Bengali model matches bn.tzf");
+        assertEqual(S.VOICE_MODEL_FILES.en, "en-ru-uk.tzf", "English model matches en-ru-uk.tzf");
     });
 
     it("Paths provides valid pkgdatadir and libexecdir", function() {

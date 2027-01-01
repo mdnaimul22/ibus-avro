@@ -21,12 +21,20 @@ describe("Services Layer - VoiceService", function() {
         assertEqual(vs.recording, false, "recording flag should be false initially");
         assertEqual(vs.transcribing, false, "transcribing flag should be false initially");
         assertEqual(vs.recordProcess, null, "recordProcess should be null initially");
+        assertEqual(vs.workerProcess, null, "workerProcess should be null initially");
+    });
+
+    it("VoiceService resolves supported languages and falls back safely to default bn", function() {
+        var vs = new Services.VoiceService();
+        assertEqual(vs._normalizeLang("en"), "en", "Should keep en");
+        assertEqual(vs._normalizeLang("BN"), "bn", "Should normalize BN to bn");
+        assertEqual(vs._normalizeLang("fr"), Config.Settings.VOICE_LANGUAGE, "Unsupported lang resolves to default bn");
     });
 
     it("stopAndTranscribe triggers error callback when not recording", function() {
         var vs = new Services.VoiceService();
         var errorCalled = false;
-        vs.stopAndTranscribe("https://test.server", "test-key", function() {}, function(err) {
+        vs.stopAndTranscribe("bn", function() {}, function(err) {
             errorCalled = true;
             assertEqual(err, "Not recording", "Should report not recording");
         });

@@ -25,6 +25,11 @@ install: all
 	${INSTALL} -m 755 main-gjs.js $(DESTDIR)${pkgdatadir}/main-gjs.js
 	${INSTALL} -m 755 pref.js $(DESTDIR)${pkgdatadir}/pref.js
 	${INSTALL} -m 755 toggle.sh $(DESTDIR)${pkgdatadir}/toggle.sh
+	if [ -f native/voice-stt/target/release/ibus-avro-voice ]; then \
+		${INSTALL} -m 755 native/voice-stt/target/release/ibus-avro-voice $(DESTDIR)$(libexecdir)/ibus-avro-voice; \
+	fi
+	mkdir -p $(DESTDIR)${pkgdatadir}/scripts
+	${INSTALL} -m 755 scripts/install-voice-models.sh $(DESTDIR)${pkgdatadir}/scripts/install-voice-models.sh
 	mkdir -p $(DESTDIR)${pkgdatadir}/src
 	cp -r src/* $(DESTDIR)${pkgdatadir}/src/
 	${INSTALL} -m 644 src/ui/assets/avro-bangla.png $(DESTDIR)${pkgdatadir}/avro-bangla.png
@@ -44,6 +49,11 @@ installdeb: all
 	${INSTALL} -m 755 main-gjs.js $(DESTDIR)${pkgdatadir}/main-gjs.js
 	${INSTALL} -m 755 pref.js $(DESTDIR)${pkgdatadir}/pref.js
 	${INSTALL} -m 755 toggle.sh $(DESTDIR)${pkgdatadir}/toggle.sh
+	if [ -f native/voice-stt/target/release/ibus-avro-voice ]; then \
+		${INSTALL} -m 755 native/voice-stt/target/release/ibus-avro-voice $(DESTDIR)$(libexecdir)/ibus-avro-voice; \
+	fi
+	mkdir -p $(DESTDIR)${pkgdatadir}/scripts
+	${INSTALL} -m 755 scripts/install-voice-models.sh $(DESTDIR)${pkgdatadir}/scripts/install-voice-models.sh
 	mkdir -p $(DESTDIR)${pkgdatadir}/src
 	cp -r src/* $(DESTDIR)${pkgdatadir}/src/
 	${INSTALL} -m 644 src/ui/assets/avro-bangla.png $(DESTDIR)${pkgdatadir}/avro-bangla.png

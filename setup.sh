@@ -33,11 +33,11 @@ echo -e "${GREEN}[+] Detected package manager: $PM${NC}"
 echo -e "${YELLOW}[*] Installing development and runtime dependencies...${NC}"
 if [ "$PM" = "apt" ]; then
     sudo apt-get update
-    sudo apt-get install -y git libibus-1.0-dev automake autoconf make gjs ibus
+    sudo apt-get install -y git libibus-1.0-dev automake autoconf make gjs ibus alsa-utils curl
 elif [ "$PM" = "dnf" ]; then
-    sudo dnf install -y git automake autoconf make gjs ibus ibus-devel
+    sudo dnf install -y git automake autoconf make gjs ibus ibus-devel alsa-utils curl
 elif [ "$PM" = "pacman" ]; then
-    sudo pacman -S --needed --noconfirm git automake autoconf make gjs ibus
+    sudo pacman -S --needed --noconfirm git automake autoconf make gjs ibus alsa-utils curl
 fi
 
 # 3. Determine Build Directory
@@ -54,6 +54,18 @@ fi
 
 # 4. Build and Install
 cd "$BUILD_DIR"
+if command -v cargo >/dev/null 2>&1; then
+    if [ ! -d native/voice-stt/tinyasr/src ]; then
+        echo -e "${YELLOW}[*] Fetching tinyasr Rust source (sparse)...${NC}"
+        git clone --depth 1 --filter=blob:none --sparse https://github.com/dkaraush/tinyasr.git native/voice-stt/tinyasr
+        git -C native/voice-stt/tinyasr sparse-checkout set src
+    fi
+    echo -e "${YELLOW}[*] Building local tinyasr voice engine...${NC}"
+    cargo build --release --manifest-path native/voice-stt/Cargo.toml
+else
+    echo -e "${YELLOW}[!] Cargo not found; skipping native voice engine build.${NC}"
+fi
+
 echo -e "${YELLOW}[*] Preparing build system...${NC}"
 aclocal
 autoconf
@@ -62,6 +74,9 @@ automake --add-missing
 echo -e "${YELLOW}[*] Configuring and installing...${NC}"
 ./configure --prefix=/usr
 sudo make install
+
+echo -e "${YELLOW}[*] Ensuring TinyASR voice models are installed...${NC}"
+sudo bash scripts/install-voice-models.sh /usr/share/ibus-avro/models
 
 # 5. Clean Up (if cloned remotely)
 if [ "$IS_LOCAL" = false ]; then

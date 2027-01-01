@@ -31,20 +31,10 @@
       <summary>voice-enabled</summary>
       <description>Whether voice typing mode is enabled</description>
     </key>
-    <key type="s" name="voice-server-url">
-      <default>'https://momen-gpu.tail374b2b.ts.net:8030'</default>
-      <summary>voice-server-url</summary>
-      <description>Voice STT Whisper server URL</description>
-    </key>
-    <key type="s" name="voice-api-key">
-      <default>''</default>
-      <summary>voice-api-key</summary>
-      <description>Voice STT server Bearer API key</description>
-    </key>
-    <key type="s" name="voice-model">
-      <default>'bitwisemind/sam_15000_clean_text_full_model-ct2'</default>
-      <summary>voice-model</summary>
-      <description>OpenAI-compatible STT model name</description>
+    <key type="s" name="voice-language">
+      <default>'bn'</default>
+      <summary>voice-language</summary>
+      <description>Voice typing speech recognition language (bn or en)</description>
     </key>
   </schema>
 </schemalist>

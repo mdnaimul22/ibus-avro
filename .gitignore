@@ -11,3 +11,6 @@ Makefile.in
 install-sh
 missing
 .agents/
+native/voice-stt/target/
+native/voice-stt/tinyasr/
+native/voice-stt/Cargo.lock
