@@ -30,6 +30,8 @@ describe("Config Layer - Settings & Paths", function() {
         assertEqual(S.VOICE_ENABLED, false, "VOICE_ENABLED default is false");
         assertEqual(S.VOICE_LANGUAGE, "bn", "VOICE_LANGUAGE default is bn");
         assertEqual(S.VOICE_SUPPORTED_LANGUAGES.join(","), "bn,en", "VOICE_SUPPORTED_LANGUAGES supports bn and en");
+        assertEqual(S.VOICE_NOISE_REDUCTION, true, "VOICE_NOISE_REDUCTION default is true");
+        assertEqual(S.VOICE_NOISE_LEVEL, 75, "VOICE_NOISE_LEVEL default is 75");
         assertEqual(S.VOICE_BINARY_NAME, "ibus-avro-voice", "VOICE_BINARY_NAME matches helper executable");
         assertEqual(S.VOICE_VAD_FILE, "silero_vad.onnx", "VOICE_VAD_FILE matches Silero VAD model");
         assertEqual(S.VOICE_MODEL_FILES.bn, "bn.tzf", "Bengali model matches bn.tzf");

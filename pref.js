@@ -34,7 +34,7 @@ const Config = imports.config.index;
 const paths = Config.Paths;
 
 var prefwindow, switch_preview, switch_newline, switch_dict, lutable_size, cboxorient, scale1;
-var switch_voice, cbox_voice_lang;
+var switch_voice, cbox_voice_lang, switch_voice_nr, adj_voice_nr_level, spin_voice_nr_level;
 
 function runpref() {
 
@@ -56,11 +56,15 @@ function runpref() {
     cboxorient = builder.get_object("cboxorient");
     switch_voice = builder.get_object("switch_voice");
     cbox_voice_lang = builder.get_object("cbox_voice_lang");
+    switch_voice_nr = builder.get_object("switch_voice_nr");
+    adj_voice_nr_level = builder.get_object("adj_voice_nr_level");
+    spin_voice_nr_level = builder.get_object("spin_voice_nr_level");
     
     switch_preview.connect("notify::active", validate);
     switch_newline.connect("notify::active", validate);
     switch_dict.connect("notify::active", validate);
     switch_voice.connect("notify::active", validateVoice);
+    switch_voice_nr.connect("notify::active", validateVoice);
 
     let setting = Gio.Settings.new(Config.Settings.SCHEMA_ID);
     setting.bind("switch-preview", switch_preview, "active", Gio.SettingsBindFlags.DEFAULT);
@@ -70,6 +74,8 @@ function runpref() {
     setting.bind("cboxorient", cboxorient, "active", Gio.SettingsBindFlags.DEFAULT);
     setting.bind("voice-enabled", switch_voice, "active", Gio.SettingsBindFlags.DEFAULT);
     setting.bind("voice-language", cbox_voice_lang, "active-id", Gio.SettingsBindFlags.DEFAULT);
+    setting.bind("voice-noise-reduction", switch_voice_nr, "active", Gio.SettingsBindFlags.DEFAULT);
+    setting.bind("voice-noise-level", adj_voice_nr_level, "value", Gio.SettingsBindFlags.DEFAULT);
 
     validate();
     validateVoice();
@@ -81,7 +87,11 @@ function runpref() {
 }
 
 function validateVoice() {
-    cbox_voice_lang.sensitive = switch_voice.get_active();
+    let voiceActive = switch_voice.get_active();
+    let nrActive = switch_voice_nr.get_active();
+    cbox_voice_lang.sensitive = voiceActive;
+    switch_voice_nr.sensitive = voiceActive;
+    spin_voice_nr_level.sensitive = voiceActive && nrActive;
 }
 
 function validate(){

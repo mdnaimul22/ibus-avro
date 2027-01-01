@@ -8,6 +8,8 @@ var Settings = {
     VOICE_ENABLED: false,
     VOICE_LANGUAGE: "bn",
     VOICE_SUPPORTED_LANGUAGES: ["bn", "en"],
+    VOICE_NOISE_REDUCTION: true,
+    VOICE_NOISE_LEVEL: 75,
     VOICE_BINARY_NAME: "ibus-avro-voice",
     VOICE_MODELS_SUBDIR: "models",
     VOICE_VAD_FILE: "silero_vad.onnx",

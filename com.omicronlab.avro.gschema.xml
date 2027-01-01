@@ -36,5 +36,16 @@
       <summary>voice-language</summary>
       <description>Voice typing speech recognition language (bn or en)</description>
     </key>
+    <key type="b" name="voice-noise-reduction">
+      <default>true</default>
+      <summary>voice-noise-reduction</summary>
+      <description>Whether stationary noise reduction is applied before speech recognition</description>
+    </key>
+    <key type="i" name="voice-noise-level">
+      <range min="0" max="100"/>
+      <default>75</default>
+      <summary>voice-noise-level</summary>
+      <description>Stationary noise reduction strength percentage (0 to 100)</description>
+    </key>
   </schema>
 </schemalist>

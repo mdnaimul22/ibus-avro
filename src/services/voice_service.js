@@ -21,6 +21,14 @@ VoiceService.prototype = {
         return (Config.Settings.VOICE_SUPPORTED_LANGUAGES.indexOf(code) !== -1) ? code : Config.Settings.VOICE_LANGUAGE;
     },
 
+    _normalizeNoiseLevel: function(level) {
+        if (typeof level !== "number" || isNaN(level)) return 0;
+        var rounded = Math.round(level);
+        if (rounded < 0) return 0;
+        if (rounded > 100) return 100;
+        return rounded;
+    },
+
     _ensureWorker: function(lang) {
         if (this.workerProcess) return true;
         var binFile = Gio.File.new_for_path(this.binaryPath);
@@ -74,7 +82,7 @@ VoiceService.prototype = {
         }
     },
 
-    stopAndTranscribe: function(lang, onResult, onError) {
+    stopAndTranscribe: function(lang, noiseLevel, onResult, onError) {
         if (!this.recording || !this.recordProcess) {
             if (onError) onError("Not recording");
             return;
@@ -85,6 +93,7 @@ VoiceService.prototype = {
         var proc = this.recordProcess;
         this.recordProcess = null;
         var targetLang = this._normalizeLang(lang);
+        var nrPct = this._normalizeNoiseLevel(noiseLevel);
         var that = this;
 
         try {
@@ -93,11 +102,11 @@ VoiceService.prototype = {
 
         proc.wait_check_async(null, function(source, res) {
             try { source.wait_check_finish(res); } catch (e) {}
-            that._transcribeLocal(targetLang, onResult, onError);
+            that._transcribeLocal(targetLang, nrPct, onResult, onError);
         });
     },
 
-    _transcribeLocal: function(lang, onResult, onError) {
+    _transcribeLocal: function(lang, nrPct, onResult, onError) {
         if (!this._ensureWorker(lang) || !this.workerStdin || !this.workerStdout) {
             this.transcribing = false;
             if (onError) onError("Voice worker unavailable: " + this.binaryPath);
@@ -106,7 +115,7 @@ VoiceService.prototype = {
 
         var that = this;
         try {
-            this.workerStdin.put_string(lang + "\t" + this.wavPath + "\n", null);
+            this.workerStdin.put_string(lang + "\t" + nrPct + "\t" + this.wavPath + "\n", null);
             this.workerStdin.flush(null);
             this.workerStdout.read_line_async(GLib.PRIORITY_DEFAULT, null, function(stream, res) {
                 that.transcribing = false;

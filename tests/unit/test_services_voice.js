@@ -31,10 +31,18 @@ describe("Services Layer - VoiceService", function() {
         assertEqual(vs._normalizeLang("fr"), Config.Settings.VOICE_LANGUAGE, "Unsupported lang resolves to default bn");
     });
 
+    it("VoiceService clamps noise reduction percentage to 0..100", function() {
+        var vs = new Services.VoiceService();
+        assertEqual(vs._normalizeNoiseLevel(75), 75, "Should preserve 75");
+        assertEqual(vs._normalizeNoiseLevel(-10), 0, "Negative noise level clamps to 0");
+        assertEqual(vs._normalizeNoiseLevel(150), 100, "Overflow noise level clamps to 100");
+        assertEqual(vs._normalizeNoiseLevel(NaN), 0, "NaN noise level resets to 0");
+    });
+
     it("stopAndTranscribe triggers error callback when not recording", function() {
         var vs = new Services.VoiceService();
         var errorCalled = false;
-        vs.stopAndTranscribe("bn", function() {}, function(err) {
+        vs.stopAndTranscribe("bn", 75, function() {}, function(err) {
             errorCalled = true;
             assertEqual(err, "Not recording", "Should report not recording");
         });
