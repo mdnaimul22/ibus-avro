@@ -43,7 +43,6 @@ try {
 } catch (e) {
     // optional platform module
 }
-const prefwindow = imports.pref;
 
 //check if running from ibus
 var exec_by_ibus = (ARGV[0] == '--ibus')
@@ -461,8 +460,21 @@ if (bus.is_connected()) {
     }
     
     function runPreferences(){
-        //code for running preferences windows will be here
-        prefwindow.runpref();
+        var prefScript = resolvePrefScript();
+        var includeDir = prefScript.substring(0, prefScript.lastIndexOf("/"));
+        try {
+            var proc = new Gio.Subprocess({
+                argv: ["/usr/bin/env", "gjs", "--include-path=" + includeDir, prefScript, "--standalone"],
+                flags: Gio.SubprocessFlags.NONE
+            });
+            proc.init(null);
+        } catch (e) {}
+    }
+
+    function resolvePrefScript() {
+        var installed = paths.get_pkgdatadir() + "/pref.js";
+        if (Gio.File.new_for_path(installed).query_exists(null)) return installed;
+        return "./pref.js";
     }
     /* =========================================================================== */
     /* =========================================================================== */
@@ -493,7 +505,7 @@ if (bus.is_connected()) {
         author: "Sarim Khan <sarim2005@gmail.com>",
         icon: paths.get_pkgdatadir() + "/avro-bangla.png",
         layout: "bn",
-        setup: "/usr/bin/env gjs --include-path=" + paths.get_pkgdatadir() + "/src " + paths.get_pkgdatadir() + "/pref.js --standalone"
+        setup: "/usr/bin/env gjs --include-path=" + paths.get_pkgdatadir() + " " + paths.get_pkgdatadir() + "/pref.js --standalone"
     });
 
     component.add_engine(avroenginedesc);

@@ -1,7 +1,9 @@
 [Desktop Entry]
-Name=IBus Avro Phonetic Preferences
+Name=Avro Phonetic Preferences
+Comment=Configure Avro Phonetic Typing and Voice Settings
 Type=Application
 Exec=/usr/bin/env gjs --include-path=${pkgdatadir} ${pkgdatadir}/pref.js --standalone
 Icon=${pkgdatadir}/avro-bangla.png
-NoDisplay=true
+Categories=Settings;Utility;
+NoDisplay=false
 StartupNotify=true

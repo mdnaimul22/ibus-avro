@@ -2,127 +2,181 @@ imports.gi.versions.Gtk = '3.0';
 imports.searchPath.unshift('/usr/share/ibus-avro/src');
 imports.searchPath.unshift('./src');
 const Gio = imports.gi.Gio;
+const Gdk = imports.gi.Gdk;
+const GdkPixbuf = imports.gi.GdkPixbuf;
 const Gtk = imports.gi.Gtk;
-const GLib = imports.gi.GLib;
 const Config = imports.config.index;
 const paths = Config.Paths;
 
-var prefwindow, switch_preview, switch_newline, switch_dict, lutable_size, cboxorient, scale1;
-var switch_voice, cbox_voice_mode, cbox_voice_lang;
-var label_voice_nr, switch_voice_nr, label_voice_nr_level, adj_voice_nr_level, spin_voice_nr_level;
-var label_voice_url, entry_voice_url, label_voice_key, entry_voice_key, label_voice_model, entry_voice_model;
+const PREF_CSS = [
+    ".pref-title { font-size: 15px; font-weight: 700; }",
+    ".pref-subtitle { font-size: 11px; }",
+    ".pref-card { background-color: @theme_base_color; border: 1px solid alpha(@borders, 0.85); border-radius: 10px; }",
+    ".pref-row { padding: 9px 14px; }",
+    ".pref-row > label { font-weight: 700; }",
+    ".linked > button { background-image: none; padding: 5px 14px; font-weight: 500; }",
+    ".linked > button:checked { background-image: none; background-color: @theme_selected_bg_color; color: @theme_selected_fg_color; border-color: @theme_selected_bg_color; }",
+    "window.csd, window.csd > decoration, window.csd > decoration-overlay { border-radius: 8px; }",
+    "window.csd.background { border-top-left-radius: 0; border-top-right-radius: 0; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }"
+].join("\n");
 
-function runpref() {
+function resolveAsset(relPkg, relLocal) {
+    let pkgPath = paths.get_pkgdatadir() + "/" + relPkg;
+    if (Gio.File.new_for_path(pkgPath).query_exists(null)) return pkgPath;
+    return relLocal;
+}
 
-    Gtk.init(null);
-    let builder = new Gtk.Builder();
-    let ui_file = paths.get_pkgdatadir() + "/src/ui/avropref.ui";
-    let file = Gio.File.new_for_path(ui_file);
-    if (!file.query_exists(null)) {
-        ui_file = "./src/ui/avropref.ui";
+function applyThemeCss() {
+    let provider = new Gtk.CssProvider();
+    provider.load_from_data(PREF_CSS);
+    let screen = Gdk.Screen.get_default();
+    if (screen) {
+        Gtk.StyleContext.add_provider_for_screen(screen, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
     }
-    builder.add_from_file(ui_file);
+}
 
-    prefwindow = builder.get_object("window1");
-    switch_preview = builder.get_object("switch_preview");
-    switch_newline = builder.get_object("switch_newline");
-    switch_dict = builder.get_object("switch_dict");
-    lutable_size = builder.get_object("lutable_size"); 
-    scale1 = builder.get_object("scale1"); 
-    cboxorient = builder.get_object("cboxorient");
-    switch_voice = builder.get_object("switch_voice");
-    cbox_voice_mode = builder.get_object("cbox_voice_mode");
-    cbox_voice_lang = builder.get_object("cbox_voice_lang");
-    label_voice_nr = builder.get_object("label_voice_nr");
-    switch_voice_nr = builder.get_object("switch_voice_nr");
-    label_voice_nr_level = builder.get_object("label_voice_nr_level");
-    adj_voice_nr_level = builder.get_object("adj_voice_nr_level");
-    spin_voice_nr_level = builder.get_object("spin_voice_nr_level");
-    label_voice_url = builder.get_object("label_voice_url");
-    entry_voice_url = builder.get_object("entry_voice_url");
-    label_voice_key = builder.get_object("label_voice_key");
-    entry_voice_key = builder.get_object("entry_voice_key");
-    label_voice_model = builder.get_object("label_voice_model");
-    entry_voice_model = builder.get_object("entry_voice_model");
-    
-    switch_preview.connect("notify::active", validate);
-    switch_newline.connect("notify::active", validate);
-    switch_dict.connect("notify::active", validate);
-    switch_voice.connect("notify::active", validateVoice);
-    cbox_voice_mode.connect("changed", validateVoice);
-    switch_voice_nr.connect("notify::active", validateVoice);
+function collectObjects(builder, ids) {
+    let out = {};
+    for (let i = 0; i < ids.length; i++) {
+        out[ids[i]] = builder.get_object(ids[i]);
+    }
+    return out;
+}
+
+function bindRadioPair(setting, key, isInt, btnA, valA, btnB, valB, onChange) {
+    let read = function() {
+        return isInt ? setting.get_int(key) : setting.get_string(key);
+    };
+    let write = function(val) {
+        if (isInt) setting.set_int(key, val);
+        else setting.set_string(key, val);
+    };
+    let sync = function() {
+        let cur = read();
+        if (cur === valB) btnB.set_active(true);
+        else btnA.set_active(true);
+        if (onChange) onChange(cur);
+    };
+
+    sync();
+    btnA.connect("toggled", function() { if (btnA.get_active() && read() !== valA) write(valA); });
+    btnB.connect("toggled", function() { if (btnB.get_active() && read() !== valB) write(valB); });
+    setting.connect("changed::" + key, sync);
+}
+
+function buildPrefWindow(app) {
+    applyThemeCss();
+
+    let builder = new Gtk.Builder();
+    builder.add_from_file(resolveAsset("src/ui/avropref.ui", "./src/ui/avropref.ui"));
+
+    let ui = collectObjects(builder, [
+        "window1", "img_logo", "switch_preview", "switch_newline", "switch_dict",
+        "lutable_size", "scale1", "btn_orient_h", "btn_orient_v", "box_orient",
+        "switch_voice", "btn_mode_system", "btn_mode_remote", "box_voice_mode",
+        "btn_lang_en", "btn_lang_bn", "box_voice_lang", "stack_voice_mode",
+        "switch_voice_nr", "adj_voice_nr_level", "spin_voice_nr_level",
+        "entry_voice_url", "entry_voice_key", "entry_voice_model"
+    ]);
+
+    if (app) {
+        ui.window1.set_application(app);
+    }
+
+    try {
+        let iconPath = resolveAsset("avro-bangla.png", "./src/ui/assets/avro-bangla.png");
+        let pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(iconPath, 36, 36, true);
+        ui.img_logo.set_from_pixbuf(pix);
+        ui.window1.set_icon_from_file(iconPath);
+    } catch (e) {}
 
     let setting = Gio.Settings.new(Config.Settings.SCHEMA_ID);
-    setting.bind("switch-preview", switch_preview, "active", Gio.SettingsBindFlags.DEFAULT);
-    setting.bind("switch-dict", switch_dict, "active", Gio.SettingsBindFlags.DEFAULT);
-    setting.bind("switch-newline", switch_newline, "active", Gio.SettingsBindFlags.DEFAULT);
-    setting.bind("lutable-size", lutable_size, "value", Gio.SettingsBindFlags.DEFAULT);
-    setting.bind("cboxorient", cboxorient, "active", Gio.SettingsBindFlags.DEFAULT);
-    setting.bind("voice-enabled", switch_voice, "active", Gio.SettingsBindFlags.DEFAULT);
-    setting.bind("voice-mode", cbox_voice_mode, "active-id", Gio.SettingsBindFlags.DEFAULT);
-    setting.bind("voice-language", cbox_voice_lang, "active-id", Gio.SettingsBindFlags.DEFAULT);
-    setting.bind("voice-noise-reduction", switch_voice_nr, "active", Gio.SettingsBindFlags.DEFAULT);
-    setting.bind("voice-noise-level", adj_voice_nr_level, "value", Gio.SettingsBindFlags.DEFAULT);
-    setting.bind("voice-server-url", entry_voice_url, "text", Gio.SettingsBindFlags.DEFAULT);
-    setting.bind("voice-api-key", entry_voice_key, "text", Gio.SettingsBindFlags.DEFAULT);
-    setting.bind("voice-model", entry_voice_model, "text", Gio.SettingsBindFlags.DEFAULT);
-
-    prefwindow.connect("destroy", function() { Gtk.main_quit(); });
-    prefwindow.show_all();
-
-    validate();
-    validateVoice();
-
-    Gtk.main();
-}
-
-function validateVoice() {
-    let voiceActive = switch_voice.get_active();
-    let mode = cbox_voice_mode.get_active_id() || Config.Settings.VOICE_MODE;
-    let isSystem = mode === "system";
-    let isRemote = mode === "remote";
-    let nrActive = switch_voice_nr.get_active();
-
-    cbox_voice_mode.sensitive = voiceActive;
-    cbox_voice_lang.sensitive = voiceActive;
-
-    label_voice_nr.visible = isSystem;
-    switch_voice_nr.visible = isSystem;
-    label_voice_nr_level.visible = isSystem;
-    spin_voice_nr_level.visible = isSystem;
-    switch_voice_nr.sensitive = voiceActive && isSystem;
-    spin_voice_nr_level.sensitive = voiceActive && isSystem && nrActive;
-
-    label_voice_url.visible = isRemote;
-    entry_voice_url.visible = isRemote;
-    label_voice_key.visible = isRemote;
-    entry_voice_key.visible = isRemote;
-    label_voice_model.visible = isRemote;
-    entry_voice_model.visible = isRemote;
-    entry_voice_url.sensitive = voiceActive && isRemote;
-    entry_voice_key.sensitive = voiceActive && isRemote;
-    entry_voice_model.sensitive = voiceActive && isRemote;
-
-    prefwindow.resize(1, 1);
-}
-
-function validate(){
-    if (!switch_preview.get_active()){
-        switch_newline.set_active(false);
-        switch_dict.set_active(false);
-
-        switch_dict.sensitive = false;
-        switch_newline.sensitive = false;
-        scale1.sensitive = false;
-        cboxorient.sensitive = false;
-    } else {
-        switch_dict.sensitive = true;
-        switch_newline.sensitive = true;
-        scale1.sensitive = true;
-        cboxorient.sensitive = true;
+    let bindings = [
+        ["switch-preview", ui.switch_preview, "active"],
+        ["switch-dict", ui.switch_dict, "active"],
+        ["switch-newline", ui.switch_newline, "active"],
+        ["lutable-size", ui.lutable_size, "value"],
+        ["voice-enabled", ui.switch_voice, "active"],
+        ["voice-noise-reduction", ui.switch_voice_nr, "active"],
+        ["voice-noise-level", ui.adj_voice_nr_level, "value"],
+        ["voice-server-url", ui.entry_voice_url, "text"],
+        ["voice-api-key", ui.entry_voice_key, "text"],
+        ["voice-model", ui.entry_voice_model, "text"]
+    ];
+    for (let i = 0; i < bindings.length; i++) {
+        setting.bind(bindings[i][0], bindings[i][1], bindings[i][2], Gio.SettingsBindFlags.DEFAULT);
     }
+
+    let syncTypingState = function() {
+        let previewOn = ui.switch_preview.get_active();
+        if (!previewOn) {
+            ui.switch_newline.set_active(false);
+            ui.switch_dict.set_active(false);
+        }
+        ui.switch_dict.sensitive = previewOn;
+        ui.switch_newline.sensitive = previewOn;
+        ui.scale1.sensitive = previewOn;
+        ui.box_orient.sensitive = previewOn;
+    };
+
+    let syncVoiceState = function() {
+        let voiceOn = ui.switch_voice.get_active();
+        let mode = setting.get_string("voice-mode") === "remote" ? "remote" : "system";
+        let nrOn = ui.switch_voice_nr.get_active();
+
+        ui.box_voice_mode.sensitive = voiceOn;
+        ui.box_voice_lang.sensitive = voiceOn;
+        ui.stack_voice_mode.set_visible_child_name(mode);
+        ui.stack_voice_mode.sensitive = voiceOn;
+        ui.spin_voice_nr_level.sensitive = voiceOn && nrOn;
+        if (ui.window1.get_visible()) {
+            ui.window1.resize(1, 1);
+        }
+    };
+
+    bindRadioPair(setting, "cboxorient", true, ui.btn_orient_h, 0, ui.btn_orient_v, 1);
+    bindRadioPair(setting, "voice-mode", false, ui.btn_mode_system, "system", ui.btn_mode_remote, "remote", syncVoiceState);
+    bindRadioPair(setting, "voice-language", false, ui.btn_lang_en, "en", ui.btn_lang_bn, "bn");
+
+    ui.entry_voice_key.connect("icon-press", function(entry) {
+        let visible = !entry.get_visibility();
+        entry.set_visibility(visible);
+        entry.set_icon_from_icon_name(
+            Gtk.EntryIconPosition.SECONDARY,
+            visible ? "view-conceal-symbolic" : "view-reveal-symbolic"
+        );
+    });
+
+    ui.switch_preview.connect("notify::active", syncTypingState);
+    ui.switch_dict.connect("notify::active", syncTypingState);
+    ui.switch_newline.connect("notify::active", syncTypingState);
+    ui.switch_voice.connect("notify::active", syncVoiceState);
+    ui.switch_voice_nr.connect("notify::active", syncVoiceState);
+
+    syncTypingState();
+    syncVoiceState();
+
+    ui.window1.set_position(Gtk.WindowPosition.CENTER);
+    return ui.window1;
 }
 
-if(ARGV[0] == '--standalone'){
+function runpref() {
+    let app = new Gtk.Application({
+        application_id: "com.omicronlab.avro.preferences",
+        flags: Gio.ApplicationFlags.FLAGS_NONE
+    });
+    let activeWin = null;
+    app.connect("activate", function() {
+        if (!activeWin) {
+            activeWin = buildPrefWindow(app);
+            activeWin.connect("destroy", function() { activeWin = null; });
+        }
+        activeWin.show_all();
+        activeWin.present();
+    });
+    app.run([]);
+}
+
+if (ARGV[0] == '--standalone') {
     runpref();
 }
