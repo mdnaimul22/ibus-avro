@@ -1,29 +1,3 @@
-/*
-    =============================================================================
-    *****************************************************************************
-    This Source Code Form is subject to the terms of the Mozilla Public
-    License, v. 2.0. If a copy of the MPL was not distributed with this
-    file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
-    Software distributed under the License is distributed on an "AS IS"
-    basis, WITHOUT WARRANTY OF ANY KIND, either express or implied. See the
-    License for the specific language governing rights and limitations
-    under the License.
-
-    The Original Code is ibus-avro
-
-    The Initial Developer of the Original Code is
-    Sarim Khan <sarim2005@gmail.com>
-
-    Copyright (C) Sarim Khan (http://www.sarimkhan.com). All Rights Reserved.
-
-
-    Contributor(s): ______________________________________.
-
-    *****************************************************************************
-    =============================================================================
-*/
-
 imports.gi.versions.Gtk = '3.0';
 imports.searchPath.unshift('/usr/share/ibus-avro/src');
 imports.searchPath.unshift('./src');
@@ -34,7 +8,9 @@ const Config = imports.config.index;
 const paths = Config.Paths;
 
 var prefwindow, switch_preview, switch_newline, switch_dict, lutable_size, cboxorient, scale1;
-var switch_voice, cbox_voice_lang, switch_voice_nr, adj_voice_nr_level, spin_voice_nr_level;
+var switch_voice, cbox_voice_mode, cbox_voice_lang;
+var label_voice_nr, switch_voice_nr, label_voice_nr_level, adj_voice_nr_level, spin_voice_nr_level;
+var label_voice_url, entry_voice_url, label_voice_key, entry_voice_key, label_voice_model, entry_voice_model;
 
 function runpref() {
 
@@ -55,15 +31,25 @@ function runpref() {
     scale1 = builder.get_object("scale1"); 
     cboxorient = builder.get_object("cboxorient");
     switch_voice = builder.get_object("switch_voice");
+    cbox_voice_mode = builder.get_object("cbox_voice_mode");
     cbox_voice_lang = builder.get_object("cbox_voice_lang");
+    label_voice_nr = builder.get_object("label_voice_nr");
     switch_voice_nr = builder.get_object("switch_voice_nr");
+    label_voice_nr_level = builder.get_object("label_voice_nr_level");
     adj_voice_nr_level = builder.get_object("adj_voice_nr_level");
     spin_voice_nr_level = builder.get_object("spin_voice_nr_level");
+    label_voice_url = builder.get_object("label_voice_url");
+    entry_voice_url = builder.get_object("entry_voice_url");
+    label_voice_key = builder.get_object("label_voice_key");
+    entry_voice_key = builder.get_object("entry_voice_key");
+    label_voice_model = builder.get_object("label_voice_model");
+    entry_voice_model = builder.get_object("entry_voice_model");
     
     switch_preview.connect("notify::active", validate);
     switch_newline.connect("notify::active", validate);
     switch_dict.connect("notify::active", validate);
     switch_voice.connect("notify::active", validateVoice);
+    cbox_voice_mode.connect("changed", validateVoice);
     switch_voice_nr.connect("notify::active", validateVoice);
 
     let setting = Gio.Settings.new(Config.Settings.SCHEMA_ID);
@@ -73,25 +59,51 @@ function runpref() {
     setting.bind("lutable-size", lutable_size, "value", Gio.SettingsBindFlags.DEFAULT);
     setting.bind("cboxorient", cboxorient, "active", Gio.SettingsBindFlags.DEFAULT);
     setting.bind("voice-enabled", switch_voice, "active", Gio.SettingsBindFlags.DEFAULT);
+    setting.bind("voice-mode", cbox_voice_mode, "active-id", Gio.SettingsBindFlags.DEFAULT);
     setting.bind("voice-language", cbox_voice_lang, "active-id", Gio.SettingsBindFlags.DEFAULT);
     setting.bind("voice-noise-reduction", switch_voice_nr, "active", Gio.SettingsBindFlags.DEFAULT);
     setting.bind("voice-noise-level", adj_voice_nr_level, "value", Gio.SettingsBindFlags.DEFAULT);
-
-    validate();
-    validateVoice();
+    setting.bind("voice-server-url", entry_voice_url, "text", Gio.SettingsBindFlags.DEFAULT);
+    setting.bind("voice-api-key", entry_voice_key, "text", Gio.SettingsBindFlags.DEFAULT);
+    setting.bind("voice-model", entry_voice_model, "text", Gio.SettingsBindFlags.DEFAULT);
 
     prefwindow.connect("destroy", function() { Gtk.main_quit(); });
     prefwindow.show_all();
+
+    validate();
+    validateVoice();
 
     Gtk.main();
 }
 
 function validateVoice() {
     let voiceActive = switch_voice.get_active();
+    let mode = cbox_voice_mode.get_active_id() || Config.Settings.VOICE_MODE;
+    let isSystem = mode === "system";
+    let isRemote = mode === "remote";
     let nrActive = switch_voice_nr.get_active();
+
+    cbox_voice_mode.sensitive = voiceActive;
     cbox_voice_lang.sensitive = voiceActive;
-    switch_voice_nr.sensitive = voiceActive;
-    spin_voice_nr_level.sensitive = voiceActive && nrActive;
+
+    label_voice_nr.visible = isSystem;
+    switch_voice_nr.visible = isSystem;
+    label_voice_nr_level.visible = isSystem;
+    spin_voice_nr_level.visible = isSystem;
+    switch_voice_nr.sensitive = voiceActive && isSystem;
+    spin_voice_nr_level.sensitive = voiceActive && isSystem && nrActive;
+
+    label_voice_url.visible = isRemote;
+    entry_voice_url.visible = isRemote;
+    label_voice_key.visible = isRemote;
+    entry_voice_key.visible = isRemote;
+    label_voice_model.visible = isRemote;
+    entry_voice_model.visible = isRemote;
+    entry_voice_url.sensitive = voiceActive && isRemote;
+    entry_voice_key.sensitive = voiceActive && isRemote;
+    entry_voice_model.sensitive = voiceActive && isRemote;
+
+    prefwindow.resize(1, 1);
 }
 
 function validate(){
@@ -111,8 +123,6 @@ function validate(){
     }
 }
 
-//check if running standalone
 if(ARGV[0] == '--standalone'){
-    //running standalone, so no one to call me,calling myself
     runpref();
 }

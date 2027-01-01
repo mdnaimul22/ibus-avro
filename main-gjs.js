@@ -105,13 +105,19 @@ if (bus.is_connected()) {
                     engine.ctrl_l_pressed = false;
                     if (wasStandalone && elapsed < 600000) {
                         if (!voiceService.recording && !voiceService.transcribing) {
-                            voiceService.startRecording(engine.setting_voice_language);
+                            voiceService.startRecording(engine.setting_voice_mode, engine.setting_voice_language);
                             return true;
                         } else if (voiceService.recording) {
                             var nrLevel = engine.setting_voice_noise_reduction ? engine.setting_voice_noise_level : 0;
                             voiceService.stopAndTranscribe(
-                                engine.setting_voice_language,
-                                nrLevel,
+                                {
+                                    mode: engine.setting_voice_mode,
+                                    language: engine.setting_voice_language,
+                                    noiseLevel: nrLevel,
+                                    serverUrl: engine.setting_voice_server_url,
+                                    apiKey: engine.setting_voice_api_key,
+                                    model: engine.setting_voice_model
+                                },
                                 function(transcribedText) {
                                     engine.commit_text(IBus.Text.new_from_string(transcribedText));
                                 },
@@ -320,10 +326,14 @@ if (bus.is_connected()) {
         suggestionBuilder.setPref(dictPref);
 
         engine.setting_voice_enabled = engine.setting.get_boolean("voice-enabled");
+        engine.setting_voice_mode = engine.setting.get_string("voice-mode");
         engine.setting_voice_language = engine.setting.get_string("voice-language");
         engine.setting_voice_noise_reduction = engine.setting.get_boolean("voice-noise-reduction");
         engine.setting_voice_noise_level = engine.setting.get_int("voice-noise-level");
-        if (!engine.setting_voice_enabled && voiceService) {
+        engine.setting_voice_server_url = engine.setting.get_string("voice-server-url");
+        engine.setting_voice_api_key = engine.setting.get_string("voice-api-key");
+        engine.setting_voice_model = engine.setting.get_string("voice-model");
+        if ((!engine.setting_voice_enabled || engine.setting_voice_mode !== "system") && voiceService) {
             voiceService.shutdown();
         }
     }

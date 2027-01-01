@@ -24,6 +24,20 @@ describe("Services Layer - VoiceService", function() {
         assertEqual(vs.workerProcess, null, "workerProcess should be null initially");
     });
 
+    it("VoiceService resolves system and remote modes cleanly with system default", function() {
+        var vs = new Services.VoiceService();
+        assertEqual(vs._normalizeMode("system"), "system", "Should keep system");
+        assertEqual(vs._normalizeMode("REMOTE"), "remote", "Should normalize REMOTE to remote");
+        assertEqual(vs._normalizeMode("unknown"), Config.Settings.VOICE_MODE, "Unknown mode falls back to system");
+    });
+
+    it("VoiceService normalizes OpenAI-compatible remote endpoints", function() {
+        var vs = new Services.VoiceService();
+        assertEqual(vs._buildRemoteEndpoint("http://10.147.18.86:8005"), "http://10.147.18.86:8005/v1/audio/transcriptions");
+        assertEqual(vs._buildRemoteEndpoint("http://10.147.18.86:8005/v1"), "http://10.147.18.86:8005/v1/audio/transcriptions");
+        assertEqual(vs._buildRemoteEndpoint("https://host:8030/v1/audio/transcriptions"), "https://host:8030/v1/audio/transcriptions");
+    });
+
     it("VoiceService resolves supported languages and falls back safely to default bn", function() {
         var vs = new Services.VoiceService();
         assertEqual(vs._normalizeLang("en"), "en", "Should keep en");
@@ -42,7 +56,7 @@ describe("Services Layer - VoiceService", function() {
     it("stopAndTranscribe triggers error callback when not recording", function() {
         var vs = new Services.VoiceService();
         var errorCalled = false;
-        vs.stopAndTranscribe("bn", 75, function() {}, function(err) {
+        vs.stopAndTranscribe({ mode: "system", language: "bn", noiseLevel: 75 }, function() {}, function(err) {
             errorCalled = true;
             assertEqual(err, "Not recording", "Should report not recording");
         });

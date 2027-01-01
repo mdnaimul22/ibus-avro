@@ -31,6 +31,11 @@
       <summary>voice-enabled</summary>
       <description>Whether voice typing mode is enabled</description>
     </key>
+    <key type="s" name="voice-mode">
+      <default>'system'</default>
+      <summary>voice-mode</summary>
+      <description>Voice typing backend mode (system or remote)</description>
+    </key>
     <key type="s" name="voice-language">
       <default>'bn'</default>
       <summary>voice-language</summary>
@@ -39,13 +44,28 @@
     <key type="b" name="voice-noise-reduction">
       <default>true</default>
       <summary>voice-noise-reduction</summary>
-      <description>Whether stationary noise reduction is applied before speech recognition</description>
+      <description>Whether stationary noise reduction is applied in system mode</description>
     </key>
     <key type="i" name="voice-noise-level">
       <range min="0" max="100"/>
       <default>75</default>
       <summary>voice-noise-level</summary>
       <description>Stationary noise reduction strength percentage (0 to 100)</description>
+    </key>
+    <key type="s" name="voice-server-url">
+      <default>'http://10.147.18.86:8005'</default>
+      <summary>voice-server-url</summary>
+      <description>Remote STT server URL</description>
+    </key>
+    <key type="s" name="voice-api-key">
+      <default>''</default>
+      <summary>voice-api-key</summary>
+      <description>Remote STT server Bearer API key</description>
+    </key>
+    <key type="s" name="voice-model">
+      <default>'bitwisemind/sam_15000_clean_text_full_model-ct2'</default>
+      <summary>voice-model</summary>
+      <description>Remote OpenAI-compatible STT model name</description>
     </key>
   </schema>
 </schemalist>

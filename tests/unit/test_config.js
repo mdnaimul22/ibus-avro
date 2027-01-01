@@ -28,10 +28,15 @@ describe("Config Layer - Settings & Paths", function() {
         assertEqual(S.JSON_INDENT, 2, "JSON_INDENT should be 2 spaces");
         assertEqual(S.SCHEMA_ID, "com.omicronlab.avro", "SCHEMA_ID matches GSettings schema");
         assertEqual(S.VOICE_ENABLED, false, "VOICE_ENABLED default is false");
+        assertEqual(S.VOICE_MODE, "system", "VOICE_MODE default is system");
+        assertEqual(S.VOICE_SUPPORTED_MODES.join(","), "system,remote", "VOICE_SUPPORTED_MODES supports system and remote");
         assertEqual(S.VOICE_LANGUAGE, "bn", "VOICE_LANGUAGE default is bn");
         assertEqual(S.VOICE_SUPPORTED_LANGUAGES.join(","), "bn,en", "VOICE_SUPPORTED_LANGUAGES supports bn and en");
         assertEqual(S.VOICE_NOISE_REDUCTION, true, "VOICE_NOISE_REDUCTION default is true");
         assertEqual(S.VOICE_NOISE_LEVEL, 75, "VOICE_NOISE_LEVEL default is 75");
+        assert(S.SERVER_URL.length > 0, "SERVER_URL is non-empty");
+        assertEqual(S.API_KEY, "", "API_KEY default is empty");
+        assert(S.MODEL_ID.length > 0, "MODEL_ID is non-empty");
         assertEqual(S.VOICE_BINARY_NAME, "ibus-avro-voice", "VOICE_BINARY_NAME matches helper executable");
         assertEqual(S.VOICE_VAD_FILE, "silero_vad.onnx", "VOICE_VAD_FILE matches Silero VAD model");
         assertEqual(S.VOICE_MODEL_FILES.bn, "bn.tzf", "Bengali model matches bn.tzf");

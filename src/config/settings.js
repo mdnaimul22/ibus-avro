@@ -6,6 +6,8 @@ var Settings = {
     JSON_INDENT: 2,
     SCHEMA_ID: "com.omicronlab.avro",
     VOICE_ENABLED: false,
+    VOICE_MODE: "system",
+    VOICE_SUPPORTED_MODES: ["system", "remote"],
     VOICE_LANGUAGE: "bn",
     VOICE_SUPPORTED_LANGUAGES: ["bn", "en"],
     VOICE_NOISE_REDUCTION: true,
@@ -16,5 +18,8 @@ var Settings = {
     VOICE_MODEL_FILES: {
         bn: "bn.tzf",
         en: "en-ru-uk.tzf"
-    }
+    },
+    SERVER_URL: "http://10.147.18.86:8005",
+    API_KEY: "",
+    MODEL_ID: "bitwisemind/sam_15000_clean_text_full_model-ct2"
 };
